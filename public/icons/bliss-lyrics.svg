@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<defs>
+ <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#24204d"/><stop offset="1" stop-color="#0c0b1d"/></linearGradient>
+ <linearGradient id="wave" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#c5b5ff"/><stop offset="1" stop-color="#ff9879"/></linearGradient>
+ <radialGradient id="glow"><stop stop-color="#9b80ff" stop-opacity=".42"/><stop offset="1" stop-color="#9b80ff" stop-opacity="0"/></radialGradient>
+ </defs>
+ <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+ <circle cx="256" cy="238" r="210" fill="url(#glow)"/>
+ <path d="M118 285h42l24-76 42 151 48-210 47 210 36-115 22 40h21" fill="none" stroke="url(#wave)" stroke-width="23" stroke-linecap="round" stroke-linejoin="round"/>
+ <path d="M330 111v104c-13-8-32-10-47-2-21 11-26 34-12 48 15 15 43 10 54-7 5-8 6-17 6-26V145l59-14v74c-13-8-32-10-47-2-21 11-26 34-12 48 15 15 43 10 54-7 5-8 6-17 6-26V104z" fill="#fff" opacity=".0"/>
+ <circle cx="392" cy="116" r="13" fill="#ff9879"/>
+ <path d="M151 392h210" stroke="#fff" stroke-opacity=".22" stroke-width="9" stroke-linecap="round"/>
+ <text x="256" y="449" text-anchor="middle" font-family="Arial,sans-serif" font-size="35" font-weight="800" letter-spacing="5" fill="#f8f5ff">BLISS</text>
+</svg>
