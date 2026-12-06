@@ -19,16 +19,7 @@ targets:
       - path: BlissLyrics/App
       - path: BlissLyrics/Shared
     info:
-      properties:
-        CFBundleDisplayName: Bliss Lyrics
-        NSMicrophoneUsageDescription: Bliss Lyrics listens briefly to nearby music when you tap Identify Song.
-        NSSupportsLiveActivities: true
-        LSApplicationQueriesSchemes:
-          - spotify
-        CFBundleURLTypes:
-          - CFBundleURLName: com.blisslyrics.app
-            CFBundleURLSchemes:
-              - blisslyrics
+      path: BlissLyrics/Info.plist
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.blisslyrics.app
