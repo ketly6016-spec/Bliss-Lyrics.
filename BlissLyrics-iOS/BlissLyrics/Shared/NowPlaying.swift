@@ -1,4 +1,5 @@
 import Foundation
+import ActivityKit
 
 struct NowPlaying: Codable {
     var artist: String
