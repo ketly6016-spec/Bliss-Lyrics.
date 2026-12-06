@@ -21,7 +21,9 @@
             <array>
                 <string>blisslyrics</string>
             </array>
-        </dict>
+            <key>CFBundleVersion</key>
+    <string>1</string>
+</dict>
     </array>
 </dict>
 </plist>
