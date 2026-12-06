@@ -1,5 +1,6 @@
 import SwiftUI
 import WidgetKit
+import UIKit
 
 @main
 struct BlissLyricsApp: App {
@@ -100,17 +101,13 @@ struct ContentView: View {
                 return
             }
             let result = try JSONDecoder().decode(LyricsResponse.self, from: data)
-            guard result.found else {
-                status = result.message ?? "No lyrics found for this song."
-                return
-            }
-            let raw = result.syncedLyrics ?? result.plainLyrics ?? ""
+            let raw = result.found ? (result.syncedLyrics ?? result.plainLyrics ?? "") : ""
             lyrics = raw.split(separator: "\n").map {
                 String($0).replacingOccurrences(of: "^\\[[^]]+\\]\\s*", with: "", options: .regularExpression)
             }.joined(separator: "\n")
             album = result.album ?? album
             source = "LRCLIB"
-            status = lyrics.isEmpty ? "Song identified; lyrics are not available." : "Lyrics loaded from LRCLIB."
+            status = lyrics.isEmpty ? (result.message ?? "Song identified; lyrics are not available.") : "Lyrics loaded from LRCLIB."
             saveAndPublish()
         } catch {
             status = "Could not load lyrics: \(error.localizedDescription)"
