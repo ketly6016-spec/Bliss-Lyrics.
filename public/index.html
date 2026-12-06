@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101024"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Bliss Lyrics"><meta name="description" content="Find song lyrics with Bliss Lyrics."><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" type="image/svg+xml" href="/icons/bliss-lyrics.svg"><link rel="apple-touch-icon" sizes="180x180" href="/icons/bliss-lyrics-apple.png"><title>Bliss Lyrics</title>
 <style>
-:root{color-scheme:dark;font-family:Inter,system-ui,sans-serif;background:#101024;color:#f7f4ff}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 15% 0%,#9d8cff30,transparent 35rem),#101024}main{max-width:760px;margin:auto;padding:28px 18px 60px}.brand{font-weight:900;letter-spacing:.04em;color:#ff9b78}.brand span{color:#c1b4ff}h1{font-size:clamp(2.3rem,8vw,4rem);line-height:1.02;margin:35px 0 12px}p{color:#bcb9d5;line-height:1.6}.card{background:#1c1b39;border:1px solid #ffffff20;border-radius:20px;padding:22px;margin:18px 0}.field{display:grid;gap:7px;margin:13px 0}.field label{font-size:.85rem;color:#c6c2df}input{width:100%;padding:13px;border-radius:11px;border:1px solid #ffffff30;background:#101024;color:white;font:inherit}button{border:0;border-radius:999px;padding:13px 18px;background:#ff9474;color:#231626;font-weight:800;font-size:.95rem}button:disabled{opacity:.5}.lyrics{white-space:pre-wrap;line-height:1.9;min-height:120px;padding:16px;border-radius:12px;background:#101024}.muted{font-size:.83rem;color:#a9a6c4}.status{margin-top:12px;color:#c4baff;font-size:.9rem}.pill{display:inline-block;border:1px solid #ffffff30;border-radius:999px;padding:6px 10px;font-size:.75rem;color:#c7c0ed}
+:root{color-scheme:dark;font-family:Inter,system-ui,sans-serif;background:#101024;color:#f7f4ff}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 15% 0%,#9d8cff30,transparent 35rem),#101024}main{max-width:760px;margin:auto;padding:28px 18px 60px}.brand{font-weight:900;letter-spacing:.04em;color:#ff9b78}.brand span{color:#c1b4ff}h1{font-size:clamp(2.3rem,8vw,4rem);line-height:1.02;margin:35px 0 12px}p{color:#bcb9d5;line-height:1.6}.card{background:#1c1b39;border:1px solid #ffffff20;border-radius:20px;padding:22px;margin:18px 0}.field{display:grid;gap:7px;margin:13px 0}.field label{font-size:.85rem;color:#c6c2df}input{width:100%;padding:13px;border-radius:11px;border:1px solid #ffffff30;background:#101024;color:white;font:inherit}button{border:0;border-radius:999px;padding:13px 18px;background:#ff9474;color:#231626;font-weight:800;font-size:.95rem}button:disabled{opacity:.5}.lyrics{line-height:1.9;min-height:120px;padding:16px;border-radius:12px;background:#101024}.lyric-line{display:block;padding:4px 8px;border-radius:8px;color:#aaa6c5}.lyric-line.active{color:#ffad8d;background:#ff94741c;font-weight:800;transform:scale(1.01)}audio{width:100%;margin-top:12px}input[type=file]{padding:10px}.muted{font-size:.83rem;color:#a9a6c4}.status{margin-top:12px;color:#c4baff;font-size:.9rem}.pill{display:inline-block;border:1px solid #ffffff30;border-radius:999px;padding:6px 10px;font-size:.75rem;color:#c7c0ed}
 </style></head><body><main>
 <div class="brand">♫ BLISS <span>LYRICS</span></div>
 <h1>Your music.<br><span style="color:#b6a8ff">Follow the words.</span></h1>
@@ -14,18 +14,59 @@
 <button id="find">Find lyrics</button><div class="status" id="status" role="status" aria-live="polite"></div>
 </section>
 <section class="card"><h2 id="heading">Lyrics</h2><div class="lyrics" id="lyrics">Your matched lyrics will appear here.</div><p class="muted" id="source">Lyrics availability depends on the LRCLIB catalogue.</p></section>
-<section class="card"><h3>What works in this version</h3><p>✓ Search for existing lyrics<br>✓ Synchronized lyrics when available from LRCLIB<br>✓ Song and artist metadata from a matched result</p><p class="muted">Automatic playback detection, music fingerprinting, live transcription, and an iPhone Home Screen widget are not active in this web deployment. Those require separate provider integrations and native iOS development.</p></section>
+<section class="card"><h2>Sync with an audio file</h2><p class="muted">Choose an audio file stored on your iPhone. Bliss Lyrics will play it here and highlight each timed lyric line when LRCLIB provides timestamps. This does not capture audio from Spotify, Apple Music, or other apps.</p><div class="field"><label for="audioFile">Choose audio file</label><input id="audioFile" type="file" accept="audio/*"></div><audio id="player" controls></audio><div class="status" id="syncStatus" role="status" aria-live="polite">No audio file selected.</div></section>\n<section class="card"><h3>What works in this version</h3><p>✓ Search for existing lyrics<br>✓ Synchronized lyrics when available from LRCLIB<br>✓ Song and artist metadata from a matched result</p><p class="muted">Automatic playback detection, music fingerprinting, live transcription, and an iPhone Home Screen widget are not active in this web deployment. Those require separate provider integrations and native iOS development.</p></section>
 <script>
 const $=id=>document.getElementById(id);
+let timedLines=[], audioURL=null;
+function parseLRC(text){
+ return text.split(/\r?\n/).flatMap(line=>{
+  const stamps=[...line.matchAll(/\[(\d{1,2}):(\d{2})(?:[.:](\d{1,3}))?\]/g)];
+  const words=line.replace(/\[[^\]]+\]/g,"").trim();
+  if(!stamps.length||!words)return [];
+  return stamps.map(m=>({time:Number(m[1])*60+Number(m[2])+Number("0."+(m[3]||"0")),text:words}));
+ }).sort((a,b)=>a.time-b.time);
+}
+function renderLines(active=-1){
+ const box=$("lyrics");box.replaceChildren();
+ if(!timedLines.length){box.textContent="No synchronized timestamps are available for this song.";return}
+ timedLines.forEach((line,i)=>{
+  const el=document.createElement("span");el.className="lyric-line"+(i===active?" active":"");el.textContent=line.text;el.dataset.index=i;box.append(el);
+ });
+ const current=box.querySelector(".active");if(current)current.scrollIntoView({block:"nearest",behavior:"smooth"});
+}
 $("find").addEventListener("click",async()=>{
  const track=$("track").value.trim(),artist=$("artist").value.trim(),album=$("album").value.trim();
  if(!track||!artist){$("status").textContent="Enter a song title and artist.";return}
  const q=new URLSearchParams({track,artist});if(album)q.set("album",album);
- $("find").disabled=true;$("status").textContent="Searching LRCLIB…";$("lyrics").textContent="";
+ $("find").disabled=true;$("status").textContent="Searching LRCLIB…";$("lyrics").textContent="";timedLines=[];
  try{const r=await fetch("/api/lyrics?"+q);const d=await r.json();
  if(!r.ok)throw new Error(d.error||"Lyrics service unavailable.");
  if(!d.found){$("lyrics").textContent=d.message||"No matching lyrics found.";$("heading").textContent="No match";$("source").textContent="LRCLIB";$("status").textContent="Try checking the title and artist."}
- else{$("lyrics").textContent=d.syncedLyrics||d.plainLyrics||"The matched entry contains no lyric text.";$("heading").textContent=d.track+" — "+d.artist;$("source").textContent=d.syncedLyrics?"LRCLIB · synchronized lyrics":"LRCLIB · plain lyrics";$("status").textContent="Lyrics found."}
+ else{
+  $("heading").textContent=d.track+" — "+d.artist;
+  $("source").textContent=d.syncedLyrics?"LRCLIB · synchronized lyrics":"LRCLIB · plain lyrics";
+  timedLines=parseLRC(d.syncedLyrics||"");
+  if(timedLines.length){renderLines();$("status").textContent="Timed lyrics loaded. Choose the matching audio file below to sync."}
+  else{$("lyrics").textContent=d.plainLyrics||"The matched entry contains no lyric text.";$("status").textContent="Lyrics found, but this entry has no timestamps."}
+ }
  }catch(e){$("status").textContent=e.message;$("lyrics").textContent="Could not load lyrics. Please try again."}finally{$("find").disabled=false}
 });
+$("audioFile").addEventListener("change",()=>{
+ const file=$("audioFile").files?.[0];if(!file)return;
+ if(audioURL)URL.revokeObjectURL(audioURL);
+ audioURL=URL.createObjectURL(file);$("player").src=audioURL;$("player").load();
+ $("syncStatus").textContent="Ready: "+file.name+" · press Play to follow the timed lyrics.";
+});
+$("player").addEventListener("timeupdate",()=>{
+ if(!timedLines.length)return;
+ const t=$("player").currentTime;let active=-1;
+ for(let i=0;i<timedLines.length;i++){if(timedLines[i].time<=t)active=i;else break}
+ renderActive(active);
+});
+function renderActive(active){
+ const lines=$("lyrics").querySelectorAll(".lyric-line");
+ lines.forEach((el,i)=>el.classList.toggle("active",i===active));
+ const current=$("lyrics").querySelector(".active");
+ if(current&&current.dataset.index!==$("lyrics").dataset.active){$("lyrics").dataset.active=current.dataset.index;current.scrollIntoView({block:"nearest",behavior:"smooth"})}
+}
 </script></main></body></html>

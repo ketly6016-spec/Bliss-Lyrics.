@@ -1,7 +1,7 @@
 name: Bliss Lyrics checks
 on:
   push:
-    branches: [main]
+    branches: [main, ios-app-widget, ios-clean-restart]
   pull_request:
     branches: [main]
 jobs:
