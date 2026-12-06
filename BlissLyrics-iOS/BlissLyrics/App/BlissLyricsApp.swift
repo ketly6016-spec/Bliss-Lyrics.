@@ -22,8 +22,7 @@ struct ContentView: View {
     @State private var lyrics = ""
     @State private var artworkURL = ""
     @State private var source = "Not identified"
-    @State private var status = "Connect Spotify or identify music nearby."
-    @StateObject private var recognizer = MusicRecognitionService()
+    @State private var status = "Connect Spotify once. Bliss Lyrics will follow playback automatically."
 
     var body: some View {
         NavigationStack {
@@ -33,7 +32,9 @@ struct ContentView: View {
                     VStack(alignment: .leading, spacing: 18) {
                         VStack(alignment: .leading, spacing: 5) {
                             Text("BLISS LYRICS").font(.system(size: 13, weight: .black, design: .rounded)).tracking(2).foregroundStyle(Color(red: 0.76, green: 0.94, blue: 0.38))
-                            Text("Hear it. Find it.\nRead every line.").font(.system(size: 34, weight: .bold, design: .rounded)).foregroundStyle(.white)
+                            Text("Your music.\nAutomatically.").font(.system(size: 34, weight: .bold, design: .rounded)).foregroundStyle(.white)
+                            Text("Connect once. Play music in Spotify. Bliss Lyrics follows each new track.")
+                                .font(.subheadline).foregroundStyle(.white.opacity(0.68))
                         }
                         Button {
                             spotify.connect()
@@ -43,29 +44,33 @@ struct ContentView: View {
                                 .background(Color(red: 0.76, green: 0.94, blue: 0.38), in: RoundedRectangle(cornerRadius: 15)).foregroundStyle(.black)
                         }
                         Text(spotify.status).font(.footnote).foregroundStyle(Color(red: 0.76, green: 0.94, blue: 0.38))
-                        Button {
-                            Task { await recognizer.identify() }
-                        } label: {
-                            Label(recognizer.isListening ? "Listening…" : "Identify Nearby Music", systemImage: "waveform")
-                                .font(.headline.bold()).frame(maxWidth: .infinity).padding(.vertical, 14)
-                                .background(.white.opacity(0.10), in: RoundedRectangle(cornerRadius: 15)).foregroundStyle(.white)
-                        }.disabled(recognizer.isListening)
-                        Text(recognizer.status).font(.footnote).foregroundStyle(.white.opacity(0.65))
-                        VStack(alignment: .leading, spacing: 10) {
-                            Text(title.isEmpty ? "NOW SHOWING · NO SONG" : "NOW SHOWING").font(.caption.bold()).tracking(1.2).foregroundStyle(Color(red: 0.76, green: 0.94, blue: 0.38))
-                            Text(title.isEmpty ? "Waiting for music" : title).font(.title2.bold()).foregroundStyle(.white)
-                            Text(artist.isEmpty ? "Artist appears when a song is detected" : artist).font(.subheadline).foregroundStyle(.white.opacity(0.7))
+                        VStack(alignment: .leading, spacing: 12) {
+                            Text(title.isEmpty ? "NOW SHOWING" : "NOW SHOWING").font(.caption.bold()).tracking(1.2).foregroundStyle(Color(red: 0.76, green: 0.94, blue: 0.38))
                             if !artworkURL.isEmpty, let image = UIImage(contentsOfFile: artworkURL) {
-                                Image(uiImage: image).resizable().scaledToFit().frame(maxWidth: 180).clipShape(RoundedRectangle(cornerRadius: 12))
+                                Image(uiImage: image).resizable().scaledToFill()
+                                    .frame(maxWidth: .infinity).frame(height: 240).clipped()
+                                    .clipShape(RoundedRectangle(cornerRadius: 16))
+                            } else {
+                                RoundedRectangle(cornerRadius: 16).fill(.white.opacity(0.06))
+                                    .frame(height: 180).overlay {
+                                        Image(systemName: "music.note").font(.system(size: 48)).foregroundStyle(.white.opacity(0.25))
+                                    }
+                            }
+                            Text(title.isEmpty ? "Waiting for Spotify playback" : title)
+                                .font(.title2.bold()).foregroundStyle(.white)
+                            Text(artist.isEmpty ? "Your artist will appear here automatically." : artist)
+                                .font(.subheadline).foregroundStyle(.white.opacity(0.7))
+                            if !album.isEmpty {
+                                Text(album).font(.caption).foregroundStyle(.white.opacity(0.5))
                             }
                             Divider().overlay(.white.opacity(0.2))
-                            Text(lyrics.isEmpty ? "Synchronized lyrics will appear here when available." : lyrics)
+                            Text(lyrics.isEmpty ? "Lyrics will appear here when a matching entry is available." : lyrics)
                                 .font(.system(size: 16, weight: .semibold, design: .rounded)).foregroundStyle(.white).fixedSize(horizontal: false, vertical: true)
                             if !status.isEmpty { Text(status).font(.caption).foregroundStyle(Color(red: 0.76, green: 0.94, blue: 0.38)) }
                         }.padding(18).frame(maxWidth: .infinity, alignment: .leading)
                             .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 20))
-                        Text("Spotify playback detection requires the Spotify app and your authorization. Identify Nearby Music uses the iPhone microphone only after you tap it.")
-                            .font(.footnote).foregroundStyle(.white.opacity(0.65))
+                        Text("Bliss Lyrics detects Spotify track changes after you authorize the connection. The Spotify app must be installed. Lyrics availability depends on the catalogue.")
+                            .font(.footnote).foregroundStyle(.white.opacity(0.6))
                     }.padding(20)
                 }
             }.toolbar(.hidden, for: .navigationBar)
@@ -75,13 +80,10 @@ struct ContentView: View {
                 self.artist = artist
                 self.title = title
                 self.album = ""
+                self.lyrics = ""
+                self.source = "Not identified"
                 self.artworkURL = BlissSharedStore.saveArtwork(imageData)
-                Task { await findLyrics() }
-            }
-            recognizer.onMatch = { artist, title, album in
-                self.artist = artist
-                self.title = title
-                self.album = album
+                self.status = "New track detected. Looking up available lyrics…"
                 Task { await findLyrics() }
             }
         }
@@ -97,7 +99,8 @@ struct ContentView: View {
         do {
             let (data, response) = try await URLSession.shared.data(from: components.url!)
             guard (response as? HTTPURLResponse)?.statusCode == 200 else {
-                status = "Lyrics source did not return a match."
+                status = "Track detected. Lyrics source did not return a match."
+                saveAndPublish()
                 return
             }
             let result = try JSONDecoder().decode(LyricsResponse.self, from: data)
@@ -107,10 +110,11 @@ struct ContentView: View {
             }.joined(separator: "\n")
             album = result.album ?? album
             source = "LRCLIB"
-            status = lyrics.isEmpty ? (result.message ?? "Song identified; lyrics are not available.") : "Lyrics loaded from LRCLIB."
+            status = lyrics.isEmpty ? (result.message ?? "Track detected; lyrics are not available.") : "Track detected. Lyrics entry found."
             saveAndPublish()
         } catch {
-            status = "Could not load lyrics: \(error.localizedDescription)"
+            status = "Track detected. Could not load lyrics: \(error.localizedDescription)"
+            saveAndPublish()
         }
     }
 
@@ -119,7 +123,7 @@ struct ContentView: View {
                               lyrics: lyrics.split(separator: "\n").map(String.init), source: source, updatedAt: .now)
         BlissSharedStore.save(item)
         WidgetCenter.shared.reloadAllTimelines()
-        LiveActivityManager.start(item: item)
+        Task { await LiveActivityManager.publish(item: item) }
     }
 }
 
