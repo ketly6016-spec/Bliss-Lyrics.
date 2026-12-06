@@ -3,19 +3,25 @@ import WidgetKit
 
 @main
 struct BlissLyricsApp: App {
+    @StateObject private var spotify = SpotifyPlaybackManager()
+
     var body: some Scene {
-        WindowGroup { ContentView() }
+        WindowGroup {
+            ContentView(spotify: spotify)
+                .onOpenURL { spotify.handleURL($0) }
+        }
     }
 }
 
 struct ContentView: View {
+    @ObservedObject var spotify: SpotifyPlaybackManager
     @State private var artist = ""
     @State private var title = ""
     @State private var album = ""
     @State private var lyrics = ""
     @State private var artworkURL = ""
     @State private var source = "Not identified"
-    @State private var status = "Tap Identify Song and allow microphone access."
+    @State private var status = "Connect Spotify or identify music nearby."
     @StateObject private var recognizer = MusicRecognitionService()
 
     var body: some View {
@@ -29,30 +35,48 @@ struct ContentView: View {
                             Text("Hear it. Find it.\nRead every line.").font(.system(size: 34, weight: .bold, design: .rounded)).foregroundStyle(.white)
                         }
                         Button {
-                            Task { await recognizer.identify() }
+                            spotify.connect()
                         } label: {
-                            Label(recognizer.isListening ? "Listening…" : "Identify Song", systemImage: "waveform")
+                            Label(spotify.isConnected ? "Spotify Connected" : "Connect Spotify", systemImage: "music.note")
                                 .font(.headline.bold()).frame(maxWidth: .infinity).padding(.vertical, 16)
                                 .background(Color(red: 0.76, green: 0.94, blue: 0.38), in: RoundedRectangle(cornerRadius: 15)).foregroundStyle(.black)
+                        }
+                        Text(spotify.status).font(.footnote).foregroundStyle(Color(red: 0.76, green: 0.94, blue: 0.38))
+                        Button {
+                            Task { await recognizer.identify() }
+                        } label: {
+                            Label(recognizer.isListening ? "Listening…" : "Identify Nearby Music", systemImage: "waveform")
+                                .font(.headline.bold()).frame(maxWidth: .infinity).padding(.vertical, 14)
+                                .background(.white.opacity(0.10), in: RoundedRectangle(cornerRadius: 15)).foregroundStyle(.white)
                         }.disabled(recognizer.isListening)
-                        Text(recognizer.status).font(.footnote).foregroundStyle(Color(red: 0.76, green: 0.94, blue: 0.38))
+                        Text(recognizer.status).font(.footnote).foregroundStyle(.white.opacity(0.65))
                         VStack(alignment: .leading, spacing: 10) {
-                            Text(title.isEmpty ? "NO SONG YET" : title.uppercased()).font(.title2.bold()).foregroundStyle(.white)
-                            Text(artist.isEmpty ? "Artist appears after recognition" : artist).font(.subheadline).foregroundStyle(.white.opacity(0.7))
-                            if !album.isEmpty { Text(album).font(.caption).foregroundStyle(.white.opacity(0.5)) }
+                            Text(title.isEmpty ? "NOW SHOWING · NO SONG" : "NOW SHOWING").font(.caption.bold()).tracking(1.2).foregroundStyle(Color(red: 0.76, green: 0.94, blue: 0.38))
+                            Text(title.isEmpty ? "Waiting for music" : title).font(.title2.bold()).foregroundStyle(.white)
+                            Text(artist.isEmpty ? "Artist appears when a song is detected" : artist).font(.subheadline).foregroundStyle(.white.opacity(0.7))
+                            if !artworkURL.isEmpty, let image = UIImage(contentsOfFile: artworkURL) {
+                                Image(uiImage: image).resizable().scaledToFit().frame(maxWidth: 180).clipShape(RoundedRectangle(cornerRadius: 12))
+                            }
                             Divider().overlay(.white.opacity(0.2))
-                            Text(lyrics.isEmpty ? "Your lyrics will appear here after a song is identified." : lyrics)
+                            Text(lyrics.isEmpty ? "Synchronized lyrics will appear here when available." : lyrics)
                                 .font(.system(size: 16, weight: .semibold, design: .rounded)).foregroundStyle(.white).fixedSize(horizontal: false, vertical: true)
                             if !status.isEmpty { Text(status).font(.caption).foregroundStyle(Color(red: 0.76, green: 0.94, blue: 0.38)) }
                         }.padding(18).frame(maxWidth: .infinity, alignment: .leading)
                             .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 20))
-                        Text("Bliss Lyrics listens through the iPhone microphone only after you tap Identify Song. It can recognize music playing nearby, including music from another device’s speaker. It cannot directly read protected audio inside every streaming app. Music heard only inside headphones may not reach the microphone.")
+                        Text("Spotify playback detection requires the Spotify app and your authorization. Identify Nearby Music uses the iPhone microphone only after you tap it.")
                             .font(.footnote).foregroundStyle(.white.opacity(0.65))
                     }.padding(20)
                 }
             }.toolbar(.hidden, for: .navigationBar)
         }
         .onAppear {
+            spotify.onTrack = { artist, title, imageData in
+                self.artist = artist
+                self.title = title
+                self.album = ""
+                self.artworkURL = BlissSharedStore.saveArtwork(imageData)
+                Task { await findLyrics() }
+            }
             recognizer.onMatch = { artist, title, album in
                 self.artist = artist
                 self.title = title
