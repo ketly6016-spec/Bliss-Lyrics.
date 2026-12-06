@@ -5,7 +5,7 @@ on:
       - "BlissLyrics-iOS/**"
       - ".github/workflows/ios-build.yml"
   push:
-    branches: [main, ios-app-widget]
+    branches: [main, ios-app-widget, ios-clean-restart]
     paths:
       - "BlissLyrics-iOS/**"
       - ".github/workflows/ios-build.yml"
