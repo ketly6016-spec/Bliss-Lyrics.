@@ -1,0 +1,11 @@
+{
+  "id": "/",
+  "name": "Bliss Lyrics",
+  "short_name": "Bliss Lyrics",
+  "description": "Find song lyrics with Bliss Lyrics.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#101024",
+  "theme_color": "#101024"
+}
