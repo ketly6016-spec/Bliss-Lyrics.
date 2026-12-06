@@ -34,6 +34,8 @@ targets:
     sources:
       - path: BlissLyrics/Widget
       - path: BlissLyrics/Shared
+    info:
+      path: BlissLyrics/Widget/Info.plist
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.blisslyrics.app.widget
