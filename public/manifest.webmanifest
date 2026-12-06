@@ -9,11 +9,6 @@
   "background_color": "#101024",
   "theme_color": "#101024",
   "icons": [
-    {
-      "src": "/icons/bliss-lyrics.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
-    }
+    {"src": "/icons/bliss-lyrics-apple.png", "sizes": "180x180", "type": "image/png", "purpose": "any"}
   ]
 }
