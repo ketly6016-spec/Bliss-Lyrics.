@@ -7,6 +7,10 @@ settings:
   base:
     SWIFT_VERSION: 5.9
     DEVELOPMENT_TEAM: ""
+packages:
+  SpotifyiOS:
+    url: https://github.com/spotify/ios-sdk
+    from: 5.0.1
 targets:
   BlissLyrics:
     type: application
@@ -14,15 +18,25 @@ targets:
     sources:
       - path: BlissLyrics/App
       - path: BlissLyrics/Shared
+    info:
+      properties:
+        CFBundleDisplayName: Bliss Lyrics
+        NSMicrophoneUsageDescription: Bliss Lyrics listens briefly to nearby music when you tap Identify Song.
+        NSSupportsLiveActivities: true
+        LSApplicationQueriesSchemes:
+          - spotify
+        CFBundleURLTypes:
+          - CFBundleURLName: com.blisslyrics.app
+            CFBundleURLSchemes:
+              - blisslyrics
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.blisslyrics.app
-        INFOPLIST_KEY_CFBundleDisplayName: Bliss Lyrics
-        INFOPLIST_KEY_NSMicrophoneUsageDescription: Bliss Lyrics listens briefly to nearby music when you tap Identify Song.
-        INFOPLIST_KEY_NSSupportsLiveActivities: YES
         CODE_SIGN_ENTITLEMENTS: BlissLyrics/App/BlissLyrics.entitlements
     dependencies:
       - target: BlissLyricsWidget
+      - package: SpotifyiOS
+        product: SpotifyiOS
   BlissLyricsWidget:
     type: app-extension
     platform: iOS
