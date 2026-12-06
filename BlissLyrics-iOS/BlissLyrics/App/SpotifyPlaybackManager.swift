@@ -8,7 +8,7 @@ final class SpotifyPlaybackManager: NSObject, ObservableObject {
     @Published private(set) var isConnected = false
     @Published private(set) var status = "Connect Spotify to detect the song playing there."
 
-    private let clientID = "01a87c467273476b84568eb5f386aa43"
+    private let clientID = "16a85d890d2b43f5bcf777ffb53b1d0d"
     private let redirectURI = URL(string: "blisslyrics://spotify-callback")!
     private var lastTrackURI: String?
 
