@@ -1,4 +1,5 @@
 import Foundation
+import Combine
 import AVFoundation
 import ShazamKit
 
@@ -38,8 +39,9 @@ final class MusicRecognitionService: NSObject, ObservableObject, SHSessionDelega
             let input = engine.inputNode
             let format = input.outputFormat(forBus: 0)
             input.removeTap(onBus: 0)
-            input.installTap(onBus: 0, bufferSize: 4096, format: format) { [weak self] buffer, audioTime in
-                self?.session.matchStreamingBuffer(buffer, at: audioTime)
+            let shazamSession = session
+            input.installTap(onBus: 0, bufferSize: 4096, format: format) { buffer, audioTime in
+                shazamSession.matchStreamingBuffer(buffer, at: audioTime)
             }
             engine.prepare()
             try engine.start()
