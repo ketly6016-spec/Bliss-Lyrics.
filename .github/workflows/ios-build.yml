@@ -1,0 +1,25 @@
+name: iOS simulator build
+on:
+  pull_request:
+    paths:
+      - "BlissLyrics-iOS/**"
+      - ".github/workflows/ios-build.yml"
+  push:
+    branches: [main, ios-app-widget]
+    paths:
+      - "BlissLyrics-iOS/**"
+      - ".github/workflows/ios-build.yml"
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate Xcode project
+        working-directory: BlissLyrics-iOS
+        run: xcodegen generate
+      - name: Build for iOS Simulator (unsigned)
+        working-directory: BlissLyrics-iOS
+        run: xcodebuild -project BlissLyrics.xcodeproj -scheme BlissLyrics -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
