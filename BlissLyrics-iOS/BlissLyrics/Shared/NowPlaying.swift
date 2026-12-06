@@ -13,9 +13,9 @@ struct NowPlaying: Codable {
     static let sample = NowPlaying(
         artist: "BLISS LYRICS",
         title: "Ready when you are",
-        album: "Identify a song to begin",
+        album: "Connect Spotify or identify a song",
         artworkURL: "",
-        lyrics: ["Tap Identify Song in the app.", "Bliss Lyrics will search available lyrics."],
+        lyrics: ["Connect Spotify to detect playback.", "Bliss Lyrics will search available lyrics."],
         source: "Getting started",
         updatedAt: .now
     )
@@ -29,6 +29,18 @@ enum BlissSharedStore {
         guard let defaults = UserDefaults(suiteName: appGroup),
               let data = try? JSONEncoder().encode(item) else { return }
         defaults.set(data, forKey: key)
+    }
+
+    static func saveArtwork(_ data: Data?) -> String {
+        guard let data,
+              let directory = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup) else { return "" }
+        let url = directory.appendingPathComponent("current-artwork.jpg")
+        do {
+            try data.write(to: url, options: .atomic)
+            return url.path
+        } catch {
+            return ""
+        }
     }
 
     static func load() -> NowPlaying {
