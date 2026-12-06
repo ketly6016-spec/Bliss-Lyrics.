@@ -46,11 +46,24 @@ struct BlissLyricsWidgetView: View {
     }
 }
 
+struct BlissLyricsWidget: Widget {
+    let kind = "BlissLyricsWidget"
+
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: kind, provider: BlissLyricsProvider()) { entry in
+            BlissLyricsWidgetView(entry: entry)
+        }
+        .configurationDisplayName("Bliss Lyrics")
+        .description("See the current song and lyrics.")
+        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
+    }
+}
+
 struct BlissLyricsLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: BlissLyricsActivityAttributes.self) { context in
             VStack(alignment: .leading, spacing: 5) {
-                Text("BLISS LYRICS · \(context.attributes.artist)").font(.caption.bold()).foregroundStyle(.secondary)
+                Text("BLISS LYRICS · \\(context.attributes.artist)").font(.caption.bold()).foregroundStyle(.secondary)
                 Text(context.attributes.title).font(.headline.bold())
                 Text(context.state.currentLine).font(.title3.bold()).lineLimit(2)
                 if !context.state.nextLine.isEmpty { Text(context.state.nextLine).font(.subheadline).foregroundStyle(.secondary).lineLimit(2) }
